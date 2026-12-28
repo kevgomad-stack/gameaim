@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}*{box-sizing:border-box}[hidden]{display:none!important}</style></head><body>
+<title>Gameaim</title>
+<meta name="claude:search" content="Et norsk reaksjonsspill der man trykker på hvite sirkler som beveger seg, så fort som mulig. Viser sekunder brukt og en resultattabell med navn.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: one column, name, board, results table */
+:root{--bg:#0b4fc4;--tile:#083b94;--fg:#ffffff;--mute:#cfe0ff;--go:#ffffff;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px;text-align:center}
+h1,h2{margin:0}h1{font-size:28px}h2{font-size:19px}
+label{display:flex;gap:8px;align-items:center}
+input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--mute);background:var(--tile);color:var(--fg)}
+#time{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+#board{position:relative;height:min(60vh,460px);min-height:320px;background:var(--tile);border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#board button{position:absolute;left:0;top:0;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:#fff;cursor:pointer}
+#change,#logout{font:600 16px system-ui,sans-serif;background:transparent;color:var(--fg);border:2px solid var(--fg);border-radius:999px;padding:10px;cursor:pointer}
+#start{font:800 20px system-ui,sans-serif;background:var(--go);color:#0b4fc4;border:0;border-radius:999px;padding:14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fg)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--tile);text-align:left;overflow-wrap:anywhere}
+th{color:var(--mute);font-weight:600}td:last-child,th:last-child{text-align:right}
+p{margin:0;color:var(--mute)}
+#count{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:40vmin;font-weight:800}
+body.playing main>:not(#board):not(#time){display:none}
+body.playing #board{position:fixed;inset:0;z-index:5;height:auto;min-height:0;border-radius:0;background:var(--bg)}
+body.playing #time{position:fixed;z-index:6;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);font-size:24px;pointer-events:none}
+#login{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#login form{display:flex;flex-direction:column;gap:14px;width:100%;max-width:320px}
+#login input{flex:none;text-align:center}
+#login button{width:100%;font:800 20px system-ui,sans-serif;background:#fff;color:#0b4fc4;border:0;border-radius:999px;padding:14px;cursor:pointer}
+#welcome{font-size:32px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+#modes{display:flex;flex-direction:column;gap:14px;width:100%;max-width:320px}
+#pick{display:flex;flex-direction:column;gap:14px;width:100%;max-width:320px}
+#login .back,#react .back{background:transparent;color:#fff;border:2px solid #fff}
+#react{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;text-align:center}
+#react>*{width:100%;max-width:360px;flex:none}
+#key{font-size:min(40vmin,200px);font-weight:800;line-height:1.1;min-height:1.1em}
+#bar{height:12px;background:var(--tile);border-radius:6px;overflow:hidden}#fill{height:100%;width:100%;background:#fff;transform-origin:left}
+#react input{flex:none;text-align:center}
+#react button{font:800 18px system-ui,sans-serif;background:#fff;color:#0b4fc4;border:0;border-radius:999px;padding:12px;cursor:pointer}
+#boxes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#login #boxes button{aspect-ratio:1;border-radius:18px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:0 6px 0 var(--tile)}
+#boxes span{font-size:52px;line-height:1}
+#react.going>h1,#react.going>h2,#react.going>table,#react.going>button{display:none}
+#react.going #key{position:fixed;inset:0;max-width:none;display:flex;align-items:center;justify-content:center;font-size:min(95vw,80vh);line-height:1;pointer-events:none}
+#react.going>#rinfo,#react.going>#hud,#react.going>#bar{position:relative;z-index:1}
+#react.going>input{position:relative;z-index:1;margin-top:auto;opacity:.6}
+#mem{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;text-align:center}
+#mem>*{width:100%;max-width:360px;flex:none}
+#num{font-size:min(15vw,64px);font-weight:800;line-height:1.2;min-height:1.2em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#aform{display:flex;flex-direction:column;gap:10px}#aform input{flex:none;text-align:center;font-size:28px}
+#mem .big{font:800 18px system-ui,sans-serif;background:#fff;color:#0b4fc4;border:0;border-radius:999px;padding:12px;cursor:pointer}
+#mem .back{background:transparent;color:#fff;border:2px solid #fff}
+#tap{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;text-align:center}
+#tap>*{width:100%;max-width:360px;flex:none}
+#tap .big{font:800 18px system-ui,sans-serif;background:#fff;color:#0b4fc4;border:0;border-radius:999px;padding:12px;cursor:pointer}
+#tap .back{background:transparent;color:#fff;border:2px solid #fff}
+#area{display:none;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+#area button{position:absolute;padding:0;border:0;border-radius:50%;background:#fff;cursor:pointer}
+#tap.going{overflow:hidden}
+#tap.going>h1,#tap.going>h2,#tap.going>table,#tap.going>.big{display:none}
+#tap.going>#area{display:block;flex:1;max-width:none}
+</style>
+<div id="count" role="status" hidden></div>
+<div id="login">
+<form id="form"><h1>Gameaim</h1><label for="loginname" style="justify-content:center;font-size:22px;font-weight:800">Navn</label><input id="loginname" maxlength="20" autocomplete="off" placeholder="Skriv navnet ditt" required><button>Logg inn</button></form>
+<div id="welcome" role="status" hidden></div>
+<div id="pick" hidden><h2>Hva vil du spille?</h2>
+<div id="boxes"><button id="pick-hinder"><span aria-hidden="true">⚪</span>Hindreren</button><button id="pick-react"><span aria-hidden="true">⌨️</span>Reaksjon</button><button id="pick-mem"><span aria-hidden="true">🧠</span>Hukommelse</button><button id="pick-tap"><span aria-hidden="true">👆</span>Trykkeren</button></div></div>
+<div id="modes" hidden><h2>Velg nivå</h2>
+<button data-mode="easy">Easy mode</button><button data-mode="medium">Medium mode</button><button data-mode="hard">Hard mode</button><button data-mode="extreme">Extreme mode</button><button class="back" id="modes-back">Tilbake</button></div>
+</div>
+<div id="react" hidden>
+<h1>Reaksjon</h1>
+<p id="rinfo" role="status"></p>
+<div id="hud" style="font-size:24px;font-weight:800"></div>
+<div id="key" aria-live="assertive"></div>
+<div id="bar"><div id="fill"></div></div>
+<input id="typed" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Skriv tegnet her" placeholder="Trykk her for tastatur">
+<button id="ragain">Start</button>
+<button class="back" id="rback">Tilbake</button>
+<h2>Resultattabell: Reaksjon</h2>
+<table><thead><tr><th>Navn</th><th>Poeng</th></tr></thead><tbody id="rrows"></tbody></table>
+</div>
+<div id="mem" hidden>
+<h1>Hukommelse</h1>
+<p id="minfo" role="status"></p>
+<div id="mhud" style="font-size:24px;font-weight:800"></div>
+<div id="num"></div>
+<form id="aform" hidden><input id="answer" inputmode="numeric" autocomplete="off" aria-label="Skriv tallene" placeholder="Skriv tallene"><button class="big">Svar</button></form>
+<button class="big" id="magain">Start</button>
+<button class="big back" id="mback">Tilbake</button>
+<h2>Resultattabell: Hukommelse</h2>
+<table><thead><tr><th>Navn</th><th>Poeng</th></tr></thead><tbody id="mrows"></tbody></table>
+</div>
+<div id="tap" hidden>
+<h1>Trykkeren</h1>
+<p id="tinfo" role="status"></p>
+<div id="thud" style="font-size:24px;font-weight:800"></div>
+<div id="area"></div>
+<button class="big" id="tagain">Start</button>
+<button class="big back" id="tback">Tilbake</button>
+<h2>Resultattabell: Trykkeren</h2>
+<table><thead><tr><th>Navn</th><th>Sirkler</th><th>Poeng</th></tr></thead><tbody id="trows"></tbody></table>
+</div>
+<main>
+<h1>Gameaim</h1>
+<p id="info">Trykk bort alle sirklene så fort du kan. Det kommer flere, og de går fortere og fortere!</p>
+<label for="name">Navn <input id="name" maxlength="20" autocomplete="off" placeholder="Skriv navnet ditt"></label>
+<div id="time">0,00 s</div>
+<div id="board"></div>
+<button id="start">Velg nivå</button>
+<button id="change">Bytt spill</button>
+<button id="logout">Logg ut</button>
+<h2 id="board-title">Resultattabell: Easy mode</h2>
+<table><thead><tr><th>Plass</th><th>Navn</th><th>Sekunder</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="note">Ingen resultater ennå. Spill en runde!</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=ms=>(ms/1000).toFixed(2).replace(".",",");
+const modes={easy:["Easy mode",35,10],medium:["Medium mode",80,20],hard:["Hard mode",160,25],extreme:["Extreme mode",300,30]};
+let mode="easy",on=false,dots=[],last=0,t0=0,player="",db=null,local=[],remote=[];
+try{local=JSON.parse(localStorage.getItem("tider3"))||[];$("name").value=localStorage.getItem("sjunavn")||""}catch(e){}
+function render(){
+ const seen=new Map();[...local,...remote].forEach(r=>seen.set(r.id,r));
+ $("board-title").textContent="Resultattabell: "+modes[mode][0];
+ const list=[...seen.values()].filter(r=>(r.mode||"medium")===mode&&(r.n||20)===modes[mode][2]).sort((a,b)=>a.ms-b.ms).slice(0,100);
+ $("rows").textContent="";
+ list.forEach((r,i)=>{
+  const tr=document.createElement("tr");
+  [i+1+".",r.name,fmt(r.ms)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+  $("rows").appendChild(tr);
+ });
+ $("note").hidden=list.length>0;
+}
+let extra=0;
+const EVERY=2500,MAXEXTRA=10;
+function addDot(x,y){
+ const el=document.createElement("button"),a=Math.random()*Math.PI*2,v=modes[mode][1]*(.8+Math.random()*.4);
+ el.setAttribute("aria-label","sirkel");
+ const d={el,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v};
+ el.addEventListener("pointerdown",()=>press(d));
+ el.addEventListener("click",e=>{if(e.detail===0)press(d)});
+ place(d);$("board").appendChild(el);dots.push(d);
+}
+function place(d){d.el.style.transform=`translate(${d.x}px,${d.y}px)`}
+function tick(now){
+ if(!on)return;
+ const dt=Math.max(0,Math.min(now-last,50))/1000;last=now;
+ const w=$("board").clientWidth-64,h=$("board").clientHeight-64;
+ const secs=(now-t0)/1000,speed=Math.min(2.5,1+Math.max(0,secs)*.05);
+ if(extra<MAXEXTRA&&secs*1000>=(extra+1)*EVERY){extra++;addDot(Math.random()*w,Math.random()*h)}
+ dots.forEach(d=>{
+  d.x+=d.vx*dt*speed;d.y+=d.vy*dt*speed;
+  if(d.x<0||d.x>w){d.vx=-d.vx;d.x=Math.max(0,Math.min(w,d.x))}
+  if(d.y<0||d.y>h){d.vy=-d.vy;d.y=Math.max(0,Math.min(h,d.y))}
+  place(d);
+ });
+ $("time").textContent=fmt(performance.now()-t0)+" s";
+ requestAnimationFrame(tick);
+}
+function finish(){
+ const ms=Math.round(performance.now()-t0);on=false;
+ document.body.classList.remove("playing");
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ $("time").textContent=fmt(ms)+" s";
+ $("info").textContent=player+", du brukte "+fmt(ms)+" sekunder!";
+ $("start").textContent="Ny runde / velg nivå";$("start").hidden=false;$("name").disabled=false;
+ const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,ms,mode,n:modes[mode][2]};
+ local.push(r);local=local.slice(-400);
+ try{localStorage.setItem("tider3",JSON.stringify(local))}catch(e){}
+ render();
+ if(db)db.doc("tider3/"+r.id).set(r).catch(()=>{$("info").textContent+=" (Lagret bare på denne enheten.)"});
+}
+function press(d){
+ if(!on||!d.el.isConnected)return;
+ d.el.remove();dots=dots.filter(x=>x!==d);
+ $("info").textContent=dots.length+" igjen";
+ if(!dots.length)finish();
+}
+async function play(m){
+ mode=m;render();$("login").hidden=true;
+ document.documentElement.requestFullscreen?.().catch(()=>{});
+ player=$("name").value.trim()||"Spiller";
+ try{localStorage.setItem("sjunavn",player)}catch(e){}
+ $("start").hidden=true;$("name").disabled=true;$("name").blur();
+ $("info").textContent="Kjør!";
+ $("board").textContent="";dots=[];$("time").textContent="0,00 s";
+ document.body.classList.add("playing");
+ $("count").hidden=false;
+ for(const n of [3,2,1]){$("count").textContent=n;await new Promise(r=>setTimeout(r,1000))}
+ $("count").hidden=true;scrollTo(0,0);
+ const w=$("board").clientWidth-64,h=$("board").clientHeight-64;
+ for(let i=0,n=modes[mode][2],cols=w>h?5:4,rows=Math.ceil(n/cols);i<n;i++)
+  addDot((i%cols+Math.random())/cols*w,(Math.floor(i/cols)+Math.random())/rows*h);
+ extra=0;
+ on=true;t0=last=performance.now();requestAnimationFrame(tick);
+}
+function screen(id){["form","welcome","pick","modes"].forEach(x=>$(x).hidden=x!==id);$("login").hidden=false}
+function showModes(){screen("modes")}
+function showPick(){stopReact();stopMem();stopTap();$("tap").hidden=true;$("react").hidden=true;$("mem").hidden=true;screen("pick")}
+const CHARS="ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ0123456789",HEART='❤️';
+let run=0,cur="",shown=0,points=0,timer=0,ticker=0,anim=null,rlocal=[],rremote=[];
+try{rlocal=JSON.parse(localStorage.getItem("reaksjon2"))||[]}catch(e){}
+function rrender(){
+ const seen=new Map();[...rlocal,...rremote].forEach(r=>seen.set(r.id,r));
+ $("rrows").textContent="";
+ [...seen.values()].sort((a,b)=>b.points-a.points).slice(0,100).forEach(r=>{
+  const tr=document.createElement("tr");
+  [r.name,r.points].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+  $("rrows").appendChild(tr);
+ });
+}
+function stopReact(){$("react").classList.remove("going");run++;cur="";clearTimeout(timer);clearInterval(ticker);if(anim)anim.cancel();$("key").textContent="";$("typed").value="";$("hud").textContent=""}
+function openReact(){
+ stopReact();$("login").hidden=true;$("react").hidden=false;
+ $("rinfo").textContent="Trykk på bokstaven eller tallet som dukker opp. Du starter med 20 sekunder, og for hvert riktige trykk får du 1 sekund mindre. Du har bare 1 hjerte, og hvert riktige trykk gir 50 poeng.";
+ $("ragain").textContent="Start";$("ragain").hidden=false;rrender();
+}
+async function startReact(){
+ stopReact();const me=run;points=0;
+ $("ragain").hidden=true;$("typed").focus();$("rinfo").textContent="Gjør deg klar!";
+ $("count").hidden=false;
+ for(const n of [3,2,1]){$("count").textContent=n;await new Promise(r=>setTimeout(r,1000));if(me!==run){$("count").hidden=true;return}}
+ $("count").hidden=true;$("react").classList.add("going");$("react").scrollTop=0;nextKey();
+}
+function hud(heart){$("hud").textContent=heart+"  Poeng: "+points}
+function nextKey(){
+ let c;do c=CHARS[Math.floor(Math.random()*CHARS.length)];while(c===$("key").textContent);
+ cur=c;$("key").textContent=c;hud(HEART);
+ const limit=Math.max(1,20-points/50)*1000,end=performance.now()+limit;
+ clearInterval(ticker);
+ const show=()=>$("rinfo").textContent=Math.max(1,Math.ceil((end-performance.now())/1000))+" sekunder";
+ show();ticker=setInterval(show,100);
+ if(anim)anim.cancel();
+ anim=$("fill").animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:limit,fill:"forwards"});
+ timer=setTimeout(()=>endReact("Tiden gikk ut!"),limit);
+}
+function type(k){
+ if(!cur)return;
+ clearTimeout(timer);
+ if(k.toUpperCase()!==cur)return endReact("Feil tast!");
+ points+=50;cur="";nextKey();
+}
+function endReact(why){
+ $("react").classList.remove("going");
+ cur="";clearInterval(ticker);$("key").textContent="";if(anim)anim.cancel();$("typed").blur();hud("🖤");
+ $("rinfo").textContent=why+" "+player+", du fikk "+points+" poeng.";
+ $("ragain").textContent="Spill igjen";$("ragain").hidden=false;
+ const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,points};
+ rlocal.push(r);rlocal.sort((a,b)=>b.points-a.points);rlocal=rlocal.slice(0,100);
+ try{localStorage.setItem("reaksjon2",JSON.stringify(rlocal))}catch(e){}
+ rrender();
+ if(db)db.doc("reaksjon2/"+r.id).set(r).catch(()=>{});
+}
+document.addEventListener("keydown",e=>{if(e.target!==$("typed")&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.key.length===1)type(e.key)});
+$("typed").addEventListener("input",()=>{const v=$("typed").value;$("typed").value="";if(v)type(v.slice(-1))});
+$("pick-hinder").onclick=showModes;
+$("pick-react").onclick=()=>{player=$("name").value.trim()||"Spiller";openReact()};
+$("ragain").onclick=startReact;
+$("rback").onclick=showPick;
+$("modes-back").onclick=showPick;
+$("start").onclick=showModes;
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>play(b.dataset.mode));
+$("form").onsubmit=e=>{
+ e.preventDefault();
+ const n=$("loginname").value.trim();if(!n)return;
+ $("name").value=n;
+ try{localStorage.setItem("sjunavn",n)}catch(e){}
+ $("form").hidden=true;
+ $("welcome").textContent="Velkommen til Gameaim, "+n+"! Tid for å spille!";
+ $("welcome").hidden=false;
+ setTimeout(showPick,3000);
+};
+$("change").onclick=showPick;
+$("logout").onclick=()=>{
+ $("name").value="";$("loginname").value="";
+ $("form").hidden=false;$("welcome").hidden=true;$("modes").hidden=true;$("login").hidden=false;
+ $("info").textContent="Trykk bort alle sirklene så fort du kan.";$("start").textContent="Velg nivå";
+};
+let mrun=0,digits="",mpoints=0,turn=false,mtimer=0,mlocal=[],mremote=[];
+try{mlocal=JSON.parse(localStorage.getItem("tall"))||[]}catch(e){}
+function mrender(){
+ const seen=new Map();[...mlocal,...mremote].forEach(r=>seen.set(r.id,r));
+ $("mrows").textContent="";
+ [...seen.values()].sort((a,b)=>b.points-a.points).slice(0,100).forEach(r=>{
+  const tr=document.createElement("tr");
+  [r.name,r.points].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+  $("mrows").appendChild(tr);
+ });
+}
+function stopMem(){mrun++;turn=false;clearInterval(mtimer);$("num").textContent="";$("answer").value="";$("aform").hidden=true}
+function openMem(){
+ stopMem();$("login").hidden=true;$("mem").hidden=false;$("mhud").textContent="";
+ $("minfo").textContent="Du har 5 sekunder på å huske tallet og 10 sekunder på å skrive det. For hvert riktige svar blir det ett tall mer. Du har 1 hjerte og får 50 poeng per riktig svar.";
+ $("magain").textContent="Start";$("magain").hidden=false;mrender();
+}
+function showNum(){
+ turn=false;clearInterval(mtimer);
+ const len=3+mpoints/50;digits="";
+ for(let i=0;i<len;i++)digits+=Math.floor(Math.random()*10);
+ $("num").textContent=digits;$("aform").hidden=true;$("answer").value="";
+ $("mhud").textContent="❤️  Poeng: "+mpoints;
+ let end=performance.now()+5000;
+ const show=()=>{
+  const left=Math.ceil((end-performance.now())/1000);
+  if(!turn){
+   if(left>0){$("minfo").textContent="Husk tallet! "+left+" sekunder";return}
+   turn=true;end=performance.now()+10000;$("num").textContent="?";$("aform").hidden=false;$("answer").focus();
+   $("minfo").textContent="Skriv tallet! 10 sekunder";return;
+  }
+  if(left>0)$("minfo").textContent="Skriv tallet! "+left+" sekunder";
+  else lose("Tiden gikk ut!");
+ };
+ show();mtimer=setInterval(show,100);
+}
+function lose(why){
+ turn=false;clearInterval(mtimer);
+ $("aform").hidden=true;$("num").textContent=digits;$("mhud").textContent="🖤  Poeng: "+mpoints;
+ $("minfo").textContent=why+" Riktig tall står under. "+player+", du fikk "+mpoints+" poeng.";
+ $("magain").textContent="Spill igjen";$("magain").hidden=false;
+ const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,points:mpoints};
+ mlocal.push(r);mlocal.sort((a,b)=>b.points-a.points);mlocal=mlocal.slice(0,100);
+ try{localStorage.setItem("tall",JSON.stringify(mlocal))}catch(e){}
+ mrender();
+ if(db)db.doc("tall/"+r.id).set(r).catch(()=>{});
+}
+$("aform").onsubmit=e=>{
+ e.preventDefault();
+ const a=$("answer").value.replace(/\s/g,"");
+ if(!turn||!a)return;
+ if(a!==digits)return lose("Feil!");
+ mpoints+=50;showNum();
+};
+$("pick-mem").onclick=()=>{player=$("name").value.trim()||"Spiller";openMem()};
+$("magain").onclick=()=>{stopMem();mpoints=0;$("magain").hidden=true;$("mem").scrollTop=0;showNum()};
+$("mback").onclick=showPick;
+let trun=0,count=2,tpoints=0,ttimer=0,tlocal=[],tremote=[];
+try{tlocal=JSON.parse(localStorage.getItem("trykkeren"))||[]}catch(e){}
+function trender(){
+ const seen=new Map();[...tlocal,...tremote].forEach(r=>seen.set(r.id,r));
+ $("trows").textContent="";
+ [...seen.values()].sort((a,b)=>b.points-a.points).slice(0,100).forEach(r=>{
+  const tr=document.createElement("tr");
+  [r.name,r.best,r.points].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+  $("trows").appendChild(tr);
+ });
+}
+function stopTap(){trun++;clearInterval(ttimer);$("tap").classList.remove("going");$("area").textContent="";$("count").hidden=true}
+function openTap(){
+ stopTap();$("login").hidden=true;$("tap").hidden=false;$("thud").textContent="";
+ $("tinfo").textContent="Trykk på alle sirklene før det har gått 10 sekunder. Du starter med 2, og det blir 1 flere for hver runde. Du har 1 hjerte og får 50 poeng per runde.";
+ $("tagain").textContent="Start";$("tagain").hidden=false;trender();
+}
+function tapRound(){
+ const area=$("area");area.textContent="";
+ const w=area.clientWidth,h=area.clientHeight;
+ const cols=Math.max(1,Math.ceil(Math.sqrt(count*w/h))),rows=Math.ceil(count/cols),cw=w/cols,ch=h/rows;
+ const size=Math.min(72,cw*.85,ch*.85);
+ const cells=[...Array(cols*rows).keys()];
+ for(let i=cells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+ let left=count;
+ cells.slice(0,count).forEach(c=>{
+  const b=document.createElement("button");b.setAttribute("aria-label","sirkel");
+  b.style.width=b.style.height=size+"px";
+  b.style.left=(c%cols)*cw+Math.random()*(cw-size)+"px";
+  b.style.top=Math.floor(c/cols)*ch+Math.random()*(ch-size)+"px";
+  const hit=()=>{
+   if(!b.isConnected)return;
+   b.remove();
+   if(--left)return;
+   tpoints+=50;count+=1;tapRound();
+  };
+  b.addEventListener("pointerdown",hit);
+  b.addEventListener("click",e=>{if(e.detail===0)hit()});
+  area.appendChild(b);
+ });
+ clearInterval(ttimer);
+ const end=performance.now()+10000;
+ $("thud").textContent="❤️  Poeng: "+tpoints;
+ const show=()=>{
+  const sec=Math.ceil((end-performance.now())/1000);
+  if(sec>0)$("tinfo").textContent=sec+" sekunder · "+count+" sirkler";else endTap();
+ };
+ show();ttimer=setInterval(show,100);
+}
+async function startTap(){
+ stopTap();const me=trun;count=2;tpoints=0;$("tagain").hidden=true;
+ $("tap").classList.add("going");$("tap").scrollTop=0;$("thud").textContent="";$("tinfo").textContent="Gjør deg klar!";
+ $("count").hidden=false;
+ for(const n of [3,2,1]){$("count").textContent=n;await new Promise(r=>setTimeout(r,1000));if(me!==trun)return}
+ $("count").hidden=true;tapRound();
+}
+function endTap(){
+ const best=tpoints?count-1:0;stopTap();
+ $("thud").textContent="🖤  Poeng: "+tpoints;
+ $("tinfo").textContent="Tiden gikk ut! "+player+", du fikk "+tpoints+" poeng.";
+ $("tagain").textContent="Spill igjen";$("tagain").hidden=false;
+ const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,best,points:tpoints};
+ tlocal.push(r);tlocal.sort((a,b)=>b.points-a.points);tlocal=tlocal.slice(0,100);
+ try{localStorage.setItem("trykkeren",JSON.stringify(tlocal))}catch(e){}
+ trender();
+ if(db)db.doc("trykkeren/"+r.id).set(r).catch(()=>{});
+}
+$("pick-tap").onclick=()=>{player=$("name").value.trim()||"Spiller";openTap()};
+$("tagain").onclick=startTap;
+$("tback").onclick=showPick;
+render();
+(async()=>{
+ db=await window.claude?.use("db");if(!db)return;
+ db.collection("trykkeren").orderBy("points","desc").limit(1000).onSnapshot(x=>{tremote=x.docs.map(d=>d.data());trender()},()=>{});
+ db.collection("tall").orderBy("points","desc").limit(1000).onSnapshot(x=>{mremote=x.docs.map(d=>d.data());mrender()},()=>{});
+ db.collection("reaksjon2").orderBy("points","desc").limit(1000).onSnapshot(x=>{rremote=x.docs.map(d=>d.data());rrender()},()=>{});
+ db.collection("tider3").orderBy("ms").limit(1000).onSnapshot(s=>{remote=s.docs.map(d=>d.data());render()},()=>{});
+})();
+</script>
+
+</body></html>
