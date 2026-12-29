@@ -61,13 +61,46 @@ body.playing #time{position:fixed;z-index:6;left:0;right:0;top:calc(env(safe-are
 #tap.going{overflow:hidden}
 #tap.going>h1,#tap.going>h2,#tap.going>table,#tap.going>.big{display:none}
 #tap.going>#area{display:block;flex:1;max-width:none}
+#login{overflow:auto;align-items:safe center}
+#pick{width:100%;max-width:320px;gap:24px}
+#choose{display:flex;flex-direction:column;gap:14px}
+#players{display:flex;flex-direction:column;gap:8px;min-width:0}
+#high h3{margin:12px 0 2px;font-size:16px;text-align:left}
+#high td{padding:6px 4px;text-align:left}#high td:first-child{width:2.5em}#high td:last-child{text-align:right;white-space:nowrap}
+#high p{text-align:left;font-size:13px}
+@media (min-width:700px){#pick{display:grid;grid-template-columns:320px 1fr;max-width:760px;align-items:start;gap:32px}}
+#login #boxes #pick-str{grid-column:1/-1;justify-self:center;width:calc(50% - 7px)}
+#str{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;text-align:center}
+#str>*{width:100%;max-width:360px;flex:none}
+#str .big{font:800 18px system-ui,sans-serif;background:#fff;color:#0b4fc4;border:0;border-radius:999px;padding:12px;cursor:pointer}
+#str .back{background:transparent;color:#fff;border:2px solid #fff}
+#str #box{position:relative;max-width:min(420px,75vh);aspect-ratio:1;box-sizing:border-box;border:6px solid #fff;border-radius:12px;background:var(--tile);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#str #box{display:none}
+#str.going{overflow:hidden;padding:8px;gap:6px}
+#str.going>h1,#str.going>h2,#str.going>table,#str.going>.big{display:none}
+#str.going>#box{display:block;flex:1;max-width:none;width:100%;aspect-ratio:auto;min-height:0}
+#box button{position:absolute;left:0;top:0;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:#fff;cursor:pointer}
+#box button.hit{background:#ff5a67}
+#win{position:fixed;inset:0;z-index:25;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+#win>:not(.spark){position:relative;z-index:1}
+#cup{font-size:min(45vmin,220px);line-height:1.1;animation:shake .5s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+#win h2{font-size:40px}
+#next{font:800 20px system-ui,sans-serif;background:#fff;color:#0b4fc4;border:0;border-radius:999px;padding:16px 24px;cursor:pointer}
+.spark{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none}
+#board button,#area button,#box button{border:2px solid #000;box-sizing:border-box}
+#rec{position:fixed;inset:0;z-index:26;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#rec div{font-size:96px;line-height:1.1}#rec h2{font-size:32px}
+#rec button{width:100%;max-width:300px;font:800 20px system-ui,sans-serif;background:#fff;color:#0b4fc4;border:2px solid #fff;border-radius:999px;padding:14px;cursor:pointer}
+#rec #recswap{background:transparent;color:#fff}
 </style>
 <div id="count" role="status" hidden></div>
 <div id="login">
 <form id="form"><h1>Gameaim</h1><label for="loginname" style="justify-content:center;font-size:22px;font-weight:800">Navn</label><input id="loginname" maxlength="20" autocomplete="off" placeholder="Skriv navnet ditt" required><button>Logg inn</button></form>
 <div id="welcome" role="status" hidden></div>
-<div id="pick" hidden><h2>Hva vil du spille?</h2>
-<div id="boxes"><button id="pick-hinder"><span aria-hidden="true">⚪</span>Hindreren</button><button id="pick-react"><span aria-hidden="true">⌨️</span>Reaksjon</button><button id="pick-mem"><span aria-hidden="true">🧠</span>Hukommelse</button><button id="pick-tap"><span aria-hidden="true">👆</span>Trykkeren</button></div></div>
+<div id="pick" hidden><div id="choose"><h2>Hva vil du spille?</h2>
+<div id="boxes"><button id="pick-hinder"><span aria-hidden="true">⚪</span>Hindreren</button><button id="pick-react"><span aria-hidden="true">⌨️</span>Reaksjon</button><button id="pick-mem"><span aria-hidden="true">🧠</span>Hukommelse</button><button id="pick-tap"><span aria-hidden="true">👆</span>Trykkeren</button><button id="pick-str"><span aria-hidden="true">↔️</span>Tøyeren</button></div></div>
+<div id="players"><h2>🏆 Highscoreliste</h2><div id="high"></div></div></div>
 <div id="modes" hidden><h2>Velg nivå</h2>
 <button data-mode="easy">Easy mode</button><button data-mode="medium">Medium mode</button><button data-mode="hard">Hard mode</button><button data-mode="extreme">Extreme mode</button><button class="back" id="modes-back">Tilbake</button></div>
 </div>
@@ -104,6 +137,29 @@ body.playing #time{position:fixed;z-index:6;left:0;right:0;top:calc(env(safe-are
 <h2>Resultattabell: Trykkeren</h2>
 <table><thead><tr><th>Navn</th><th>Sirkler</th><th>Poeng</th></tr></thead><tbody id="trows"></tbody></table>
 </div>
+<div id="str" hidden>
+<h1>Tøyeren</h1>
+<p id="sinfo" role="status"></p>
+<div id="stime" style="font-size:32px;font-weight:800"></div>
+<div id="box"></div>
+<button class="big" id="sagain">Start</button>
+<button class="big back" id="sback">Tilbake</button>
+<h2>Resultattabell: Tøyeren</h2>
+<table><thead><tr><th>Navn</th><th>Level</th><th>Poeng</th></tr></thead><tbody id="srows"></tbody></table>
+</div>
+<div id="win" role="dialog" aria-label="Gratulerer" hidden>
+<div id="cup" aria-hidden="true">🏆</div>
+<h2>Gratulerer!</h2>
+<p id="wintext"></p>
+<button id="next">Trykk for å gå til neste level</button>
+</div>
+<div id="rec" role="dialog" aria-label="Ny rekord" hidden>
+<div aria-hidden="true">🏆</div>
+<h2>Du har slått ny rekord!</h2>
+<p id="rectext"></p>
+<button id="recagain">Spill igjen</button>
+<button id="recswap">Bytt spill</button>
+</div>
 <main>
 <h1>Gameaim</h1>
 <p id="info">Trykk bort alle sirklene så fort du kan. Det kommer flere, og de går fortere og fortere!</p>
@@ -134,6 +190,7 @@ function render(){
   $("rows").appendChild(tr);
  });
  $("note").hidden=list.length>0;
+ if(!$("pick").hidden)prender();
 }
 let extra=0;
 const EVERY=2500,MAXEXTRA=10;
@@ -169,6 +226,7 @@ function finish(){
  $("info").textContent=player+", du brukte "+fmt(ms)+" sekunder!";
  $("start").textContent="Ny runde / velg nivå";$("start").hidden=false;$("name").disabled=false;
  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,ms,mode,n:modes[mode][2]};
+ record(local,remote,r,(x,y)=>x.ms<y.ms,"din nye rekord er "+fmt(r.ms)+" sekunder!",()=>play(r.mode),x=>(x.mode||"medium")===r.mode&&(x.n||20)===r.n);
  local.push(r);local=local.slice(-400);
  try{localStorage.setItem("tider3",JSON.stringify(local))}catch(e){}
  render();
@@ -198,9 +256,40 @@ async function play(m){
  extra=0;
  on=true;t0=last=performance.now();requestAnimationFrame(tick);
 }
-function screen(id){["form","welcome","pick","modes"].forEach(x=>$(x).hidden=x!==id);$("login").hidden=false}
+function record(a,b,r,better,text,again,same=()=>true){
+ const old=[...a,...b].filter(x=>x.id!==r.id&&x.name.toLowerCase()===r.name.toLowerCase()&&same(x));
+ if(!old.length||!old.every(x=>better(r,x)))return;
+ $("rectext").textContent=r.name+", "+text;
+ $("rec").hidden=false;$("recagain").disabled=$("recswap").disabled=true;
+ setTimeout(()=>{$("recagain").disabled=$("recswap").disabled=false},700);
+ $("recagain").onclick=()=>{$("rec").hidden=true;again()};
+ $("recswap").onclick=()=>{$("rec").hidden=true;showPick()};
+}
+function prender(){
+ const lv=Object.keys(modes);
+ const games=[
+  ["⚪ Hindreren",local,remote,r=>fmt(r.ms)+" s",(a,b)=>lv.indexOf(b.mode||"medium")-lv.indexOf(a.mode||"medium")||a.ms-b.ms,r=>r.mode||"medium"],
+  ["⌨️ Reaksjon",rlocal,rremote],["🧠 Hukommelse",mlocal,mremote],["👆 Trykkeren",tlocal,tremote],
+  ["↔️ Tøyeren",slocal,sremote,r=>(r.level-1)*100+" poeng",(x,y)=>y.level-x.level]];
+ $("high").textContent="";
+ games.forEach(([title,a,b,show=r=>r.points+" poeng",order=(x,y)=>y.points-x.points,group=()=>""])=>{
+  const seen=new Map();[...a,...b].forEach(r=>seen.set(r.id,r));
+  const best=new Map();
+  [...seen.values()].sort(order).forEach(r=>{const k=r.name.toLowerCase()+"|"+group(r);if(!best.has(k))best.set(k,r)});
+  const h=document.createElement("h3");h.textContent=title;$("high").appendChild(h);
+  if(!best.size){const p=document.createElement("p");p.textContent="Ingen score ennå.";$("high").appendChild(p);return}
+  const t=document.createElement("table");
+  [...best.values()].forEach((r,i)=>{
+   const tr=t.insertRow();
+   const name=group(r)?r.name+" ("+modes[group(r)][0].replace(" mode","")+")":r.name;
+   [i+1+".",name,show(r)].forEach(v=>tr.insertCell().textContent=v);
+  });
+  $("high").appendChild(t);
+ });
+}
+function screen(id){if(id==="pick")prender();["form","welcome","pick","modes"].forEach(x=>$(x).hidden=x!==id);$("login").hidden=false}
 function showModes(){screen("modes")}
-function showPick(){stopReact();stopMem();stopTap();$("tap").hidden=true;$("react").hidden=true;$("mem").hidden=true;screen("pick")}
+function showPick(){stopStr();$("str").hidden=true;stopReact();stopMem();stopTap();$("tap").hidden=true;$("react").hidden=true;$("mem").hidden=true;screen("pick")}
 const CHARS="ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ0123456789",HEART='❤️';
 let run=0,cur="",shown=0,points=0,timer=0,ticker=0,anim=null,rlocal=[],rremote=[];
 try{rlocal=JSON.parse(localStorage.getItem("reaksjon2"))||[]}catch(e){}
@@ -212,6 +301,7 @@ function rrender(){
   [r.name,r.points].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
   $("rrows").appendChild(tr);
  });
+ prender();
 }
 function stopReact(){$("react").classList.remove("going");run++;cur="";clearTimeout(timer);clearInterval(ticker);if(anim)anim.cancel();$("key").textContent="";$("typed").value="";$("hud").textContent=""}
 function openReact(){
@@ -250,6 +340,7 @@ function endReact(why){
  $("rinfo").textContent=why+" "+player+", du fikk "+points+" poeng.";
  $("ragain").textContent="Spill igjen";$("ragain").hidden=false;
  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,points};
+ record(rlocal,rremote,r,(x,y)=>x.points>y.points,"din nye rekord er "+r.points+" poeng!",startReact);
  rlocal.push(r);rlocal.sort((a,b)=>b.points-a.points);rlocal=rlocal.slice(0,100);
  try{localStorage.setItem("reaksjon2",JSON.stringify(rlocal))}catch(e){}
  rrender();
@@ -290,6 +381,7 @@ function mrender(){
   [r.name,r.points].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
   $("mrows").appendChild(tr);
  });
+ prender();
 }
 function stopMem(){mrun++;turn=false;clearInterval(mtimer);$("num").textContent="";$("answer").value="";$("aform").hidden=true}
 function openMem(){
@@ -322,6 +414,7 @@ function lose(why){
  $("minfo").textContent=why+" Riktig tall står under. "+player+", du fikk "+mpoints+" poeng.";
  $("magain").textContent="Spill igjen";$("magain").hidden=false;
  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,points:mpoints};
+ record(mlocal,mremote,r,(x,y)=>x.points>y.points,"din nye rekord er "+r.points+" poeng!",()=>$("magain").onclick());
  mlocal.push(r);mlocal.sort((a,b)=>b.points-a.points);mlocal=mlocal.slice(0,100);
  try{localStorage.setItem("tall",JSON.stringify(mlocal))}catch(e){}
  mrender();
@@ -347,6 +440,7 @@ function trender(){
   [r.name,r.best,r.points].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
   $("trows").appendChild(tr);
  });
+ prender();
 }
 function stopTap(){trun++;clearInterval(ttimer);$("tap").classList.remove("going");$("area").textContent="";$("count").hidden=true}
 function openTap(){
@@ -399,6 +493,7 @@ function endTap(){
  $("tinfo").textContent="Tiden gikk ut! "+player+", du fikk "+tpoints+" poeng.";
  $("tagain").textContent="Spill igjen";$("tagain").hidden=false;
  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,best,points:tpoints};
+ record(tlocal,tremote,r,(x,y)=>x.points>y.points,"din nye rekord er "+r.points+" poeng!",startTap);
  tlocal.push(r);tlocal.sort((a,b)=>b.points-a.points);tlocal=tlocal.slice(0,100);
  try{localStorage.setItem("trykkeren",JSON.stringify(tlocal))}catch(e){}
  trender();
@@ -407,10 +502,98 @@ function endTap(){
 $("pick-tap").onclick=()=>{player=$("name").value.trim()||"Spiller";openTap()};
 $("tagain").onclick=startTap;
 $("tback").onclick=showPick;
+let fire=0;
+function boom(){
+ const w=$("win"),x=Math.random()*w.clientWidth,y=Math.random()*w.clientHeight*.8;
+ const color=["#ffd23f","#ff70a6","#70e000","#4cc9f0","#ff9f1c","#fff"][Math.floor(Math.random()*6)];
+ for(let i=0;i<36;i++){
+  const p=document.createElement("span"),a=i/36*Math.PI*2,d=60+Math.random()*110;
+  p.className="spark";p.style.cssText=`left:${x}px;top:${y}px;background:${color}`;
+  w.appendChild(p);
+  p.animate([{transform:"translate(0,0) scale(1.2)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+60}px) scale(.3)`,opacity:0}],{duration:900+Math.random()*500,easing:"cubic-bezier(.1,.7,.4,1)",fill:"forwards"}).onfinish=()=>p.remove();
+ }
+}
+function hideWin(){clearInterval(fire);$("win").hidden=true;document.querySelectorAll(".spark").forEach(p=>p.remove())}
+function showWin(level,go){
+ $("wintext").textContent="Du klarte level "+level+" og har "+level*100+" poeng!";
+ $("win").hidden=false;$("next").disabled=true;
+ setTimeout(()=>{$("next").disabled=false},600);
+ boom();boom();boom();clearInterval(fire);fire=setInterval(()=>{boom();boom()},450);
+ $("next").onclick=()=>{hideWin();go()};
+}
+let srun=0,balls=[],sframe=0,slocal=[],sremote=[];
+try{slocal=JSON.parse(localStorage.getItem("toyeren2"))||[]}catch(e){}
+function srender(){
+ const seen=new Map();[...slocal,...sremote].forEach(r=>seen.set(r.id,r));
+ $("srows").textContent="";
+ [...seen.values()].sort((a,b)=>b.level-a.level).slice(0,100).forEach(r=>{
+  const tr=$("srows").insertRow();
+  [r.name,r.level,(r.level-1)*100].forEach(v=>tr.insertCell().textContent=v);
+ });
+ prender();
+}
+function stopStr(){hideWin();$("str").classList.remove("going");srun++;cancelAnimationFrame(sframe);$("count").hidden=true;balls=[];$("box").textContent=""}
+function openStr(){
+ stopStr();$("login").hidden=true;$("str").hidden=false;$("stime").textContent="";
+ $("sinfo").textContent="Fire sirkler går fra midten til hvert sitt hjørne. Trykk bort alle fire før de kommer frem. Det går fortere for hvert level! Du får 100 poeng for hvert level du klarer.";
+ $("sagain").textContent="Start";$("sagain").hidden=false;srender();
+}
+async function startStr(){
+ stopStr();const me=srun;let level=1;$("sagain").hidden=true;$("stime").textContent="Level 1 · 0 poeng";$("sinfo").textContent="Trykk bort alle fire!";
+ $("str").scrollTop=0;$("str").classList.add("going");
+ $("count").hidden=false;
+ for(const n of [3,2,1]){$("count").textContent=n;await new Promise(r=>setTimeout(r,1000));if(me!==srun)return}
+ $("count").hidden=true;
+ const size=56,midx=($("box").clientWidth-size)/2,midy=($("box").clientHeight-size)/2;
+ let start=0;
+ const spawn=()=>{
+  $("stime").textContent="Level "+level+" · "+(level-1)*100+" poeng";$("box").textContent="";start=performance.now();
+  balls=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([dx,dy])=>{
+   const el=document.createElement("button");el.setAttribute("aria-label","sirkel");
+   const b={el,dx,dy};
+   const hit=()=>{
+    if(me!==srun||!el.isConnected)return;
+    el.remove();balls=balls.filter(x=>x!==b);
+    if(!balls.length){
+     cancelAnimationFrame(sframe);
+     showWin(level,()=>{if(me!==srun)return;level++;spawn();sframe=requestAnimationFrame(step)});
+    }
+   };
+   el.addEventListener("pointerdown",hit);
+   el.addEventListener("click",e=>{if(e.detail===0)hit()});
+   el.style.transform=`translate(${midx+dx*30}px,${midy+dy*30}px)`;
+   $("box").appendChild(el);return b;
+  });
+ };
+ const step=now=>{
+  if(me!==srun)return;
+  const seconds=6/(1+(level-1)*.1),p=Math.min(1,Math.max(0,now-start)/1000/seconds);
+  const x=30+(midx-30)*p,y=30+(midy-30)*p;
+  for(const b of balls)b.el.style.transform=`translate(${midx+b.dx*x}px,${midy+b.dy*y}px)`;
+  if(p>=1)return endStr(level);
+  sframe=requestAnimationFrame(step);
+ };
+ spawn();sframe=requestAnimationFrame(step);
+}
+function endStr(level){
+ srun++;$("str").classList.remove("going");$("box").textContent="";balls=[];
+ $("sinfo").textContent="En sirkel traff hjørnet! "+player+", du kom til level "+level+" og fikk "+(level-1)*100+" poeng.";
+ $("sagain").textContent="Spill igjen";$("sagain").hidden=false;
+ const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:player,level};
+ record(slocal,sremote,r,(x,y)=>x.level>y.level,"din nye rekord er "+(r.level-1)*100+" poeng!",startStr);
+ slocal.push(r);slocal.sort((x,y)=>y.level-x.level);slocal=slocal.slice(0,100);
+ try{localStorage.setItem("toyeren2",JSON.stringify(slocal))}catch(e){}
+ srender();
+ if(db)db.doc("toyeren2/"+r.id).set(r).catch(()=>{});
+}
+$("pick-str").onclick=()=>{player=$("name").value.trim()||"Spiller";openStr()};
+$("sagain").onclick=startStr;
+$("sback").onclick=showPick;
 render();
 (async()=>{
  db=await window.claude?.use("db");if(!db)return;
  db.collection("trykkeren").orderBy("points","desc").limit(1000).onSnapshot(x=>{tremote=x.docs.map(d=>d.data());trender()},()=>{});
+ db.collection("toyeren2").orderBy("level","desc").limit(1000).onSnapshot(x=>{sremote=x.docs.map(d=>d.data());srender()},()=>{});
  db.collection("tall").orderBy("points","desc").limit(1000).onSnapshot(x=>{mremote=x.docs.map(d=>d.data());mrender()},()=>{});
  db.collection("reaksjon2").orderBy("points","desc").limit(1000).onSnapshot(x=>{rremote=x.docs.map(d=>d.data());rrender()},()=>{});
  db.collection("tider3").orderBy("ms").limit(1000).onSnapshot(s=>{remote=s.docs.map(d=>d.data());render()},()=>{});
